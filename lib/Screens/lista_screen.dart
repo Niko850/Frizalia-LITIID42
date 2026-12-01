@@ -10,6 +10,7 @@ class ListaScreen extends StatefulWidget {
   final ValueChanged<Producto> onDisminuir;
   final ValueChanged<Producto> onAumentar;
   final VoidCallback onBuscar;
+  final ValueChanged<bool>? onEnviando;
   final Future<String> Function(int minutosLlegada) onSolicitar;
   const ListaScreen({
     super.key,
@@ -19,6 +20,7 @@ class ListaScreen extends StatefulWidget {
     required this.onDisminuir,
     required this.onAumentar,
     required this.onBuscar,
+    this.onEnviando,
     required this.onSolicitar,
   });
 
@@ -41,6 +43,7 @@ class _ListaScreenState extends State<ListaScreen> {
       child: Scaffold(
       backgroundColor: AppColors.fondo,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: Colors.white,
         foregroundColor: AppColors.texto,
         elevation: 0,
@@ -246,6 +249,7 @@ class _ListaScreenState extends State<ListaScreen> {
     );
     if (!mounted || elegido == null || _enviando) return;
     setState(() => _enviando = true);
+    widget.onEnviando?.call(true);
     try {
       final folio = await widget.onSolicitar(elegido);
       if (!mounted) return;
@@ -269,7 +273,10 @@ class _ListaScreenState extends State<ListaScreen> {
         SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
       );
     } finally {
-      if (mounted) setState(() => _enviando = false);
+      if (mounted) {
+        setState(() => _enviando = false);
+        widget.onEnviando?.call(false);
+      }
     }
   }
 }

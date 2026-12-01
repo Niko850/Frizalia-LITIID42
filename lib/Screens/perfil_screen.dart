@@ -7,10 +7,11 @@ class ProfileScreen extends StatelessWidget {
   final String nombre;
   final String correo;
   final VoidCallback? onCerrarSesion;
+  final VoidCallback onFavoritos;
   final ValueChanged<Map<String, dynamic>> onActualizado;
 
   const ProfileScreen({super.key, required this.nombre, required this.correo,
-    this.onCerrarSesion, required this.onActualizado});
+    this.onCerrarSesion, required this.onFavoritos, required this.onActualizado});
 
   Future<void> _editar(BuildContext context) async {
     try {
@@ -20,8 +21,10 @@ class ProfileScreen extends StatelessWidget {
         MaterialPageRoute(builder: (_) => _EditarPerfil(cuenta: cuenta)));
       if (resultado != null && context.mounted) onActualizado(resultado);
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      }
     }
   }
 
@@ -41,6 +44,9 @@ class ProfileScreen extends StatelessWidget {
         leading: const Icon(Icons.receipt_long, color: AppColors.rosaFuerte),
         title: const Text('Mis pedidos'), trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const MisOrdenesScreen())))),
+      Card(color: Colors.white, child: ListTile(
+        leading: const Icon(Icons.favorite_outline, color: AppColors.rosaFuerte),
+        title: const Text('Favoritos'), trailing: const Icon(Icons.chevron_right), onTap: onFavoritos)),
       Card(color: Colors.white, child: ListTile(
         leading: const Icon(Icons.edit_outlined, color: AppColors.rosaFuerte),
         title: const Text('Editar perfil y contraseña'), trailing: const Icon(Icons.chevron_right),

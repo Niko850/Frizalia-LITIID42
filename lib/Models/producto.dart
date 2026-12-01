@@ -34,7 +34,7 @@ class Producto {
       presentacion: '${json['presentacion'] ?? ''}',
       precio: double.tryParse('${json['precio'] ?? 0}') ?? 0,
       stock: int.tryParse('${json['stock'] ?? 0}') ?? 0,
-      imagen: imagen is String && imagen.isNotEmpty ? imagen : '🍦',
+      imagen: imagen is String && imagen.isNotEmpty ? imagen : _emoji('${json['nombre'] ?? ''}', categoriaRaw),
       imagenUrl: imagenUrl is String && imagenUrl.isNotEmpty ? imagenUrl : null,
     );
   }
@@ -81,4 +81,44 @@ class Producto {
   String toString() {
     return 'Producto(id: $id, nombre: $nombre, precio: $precio)';
   }
+}
+String _emoji(String nombreProducto, String categoria) {
+    final nombre = nombreProducto.toLowerCase();
+    String emoji;
+
+    if (nombre.contains('fresa')) {
+      emoji = '🍓';
+    } else if (nombre.contains('mango')) {
+      emoji = '🥭';
+    } else if (nombre.contains('coco')) {
+      emoji = '🥥';
+    } else if (nombre.contains('limón') || nombre.contains('limon')) {
+      emoji = '🍋';
+    } else if (nombre.contains('vainilla')) {
+      emoji = '🍦';
+    } else if (nombre.contains('chocomenta') || nombre.contains('menta')) {
+      emoji = '🌿';
+    } else if (nombre.contains('chocolate') || nombre.contains('chocomenta')) {
+      emoji = '🍫';
+    } else if (nombre.contains('napolitano')) {
+      emoji = '🍨';
+    } else if (nombre.contains('capuchino') || nombre.contains('café') || nombre.contains('cafe')) {
+      emoji = '☕';
+    } else if (nombre.contains('horchata')) {
+      emoji = '🌾';
+    } else if (nombre.contains('pitahaya')) {
+      emoji = '🌸';
+    } else if (nombre.contains('uva')) {
+      emoji = '🍇';
+    } else if (nombre.contains('piña') || nombre.contains('pina')) {
+      emoji = '🍍';
+    } else if (categoria == 'Bebidas') {
+      emoji = '🥤';
+    } else if (categoria == 'Paletas') {
+      emoji = '🍡';
+    } else {
+      emoji = '🍦';
+    }
+
+    return emoji;
 }

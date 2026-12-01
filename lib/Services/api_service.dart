@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:frizalia/Models/producto.dart';
 
@@ -11,6 +12,8 @@ class ApiService {
   static final ApiService instance = ApiService._();
   static const _configuredUrl = String.fromEnvironment('API_BASE_URL');
 
+  final _storage = const FlutterSecureStorage();
+  static const _sessionKey = 'frizalia_session';
   String? _token;
   Map<String, dynamic>? usuario;
 
@@ -99,7 +102,7 @@ class ApiService {
             mensaje;
       }
       if (response.statusCode == 401) {
-        cerrarSesion();
+        await cerrarSesion();
       }
       throw Exception(mensaje);
     }
@@ -139,6 +142,7 @@ class ApiService {
   Future<void> iniciarSesion({
     required String correo,
     required String password,
+    bool recordar = false,
   }) async {
     final data = await _request(
       'POST',
@@ -150,11 +154,29 @@ class ApiService {
     }
     final cuenta = data['usuario'];
     if (cuenta is! Map<String, dynamic> || cuenta['rol'] != 'CLIENTE') {
-      cerrarSesion();
+      await cerrarSesion();
       throw Exception('Esta aplicación es exclusiva para clientes.');
     }
     _token = data['token'] as String;
     usuario = cuenta;
+    try {
+      if (recordar) {
+        await _storage.write(key: _sessionKey, value: _token);
+      } else {
+        await _storage.delete(key: _sessionKey);
+      }
+    } catch (_) { /* La sesión actual sigue funcionando. */ }
+  }
+
+  Future<bool> restaurarSesion() async {
+    try {
+      _token = await _storage.read(key: _sessionKey);
+      if (_token == null) return false;
+      final cuenta = await obtenerPerfil();
+      if (cuenta['rol'] == 'CLIENTE') return true;
+    } catch (_) { /* Una sesión inválida vuelve al login. */ }
+    await cerrarSesion();
+    return false;
   }
 
   Future<void> registrarCliente({
@@ -250,8 +272,9 @@ class ApiService {
     return data;
   }
 
-  void cerrarSesion() {
+  Future<void> cerrarSesion() async {
     _token = null;
     usuario = null;
+    try { await _storage.delete(key: _sessionKey); } catch (_) { /* Sin almacenamiento disponible. */ }
   }
 }

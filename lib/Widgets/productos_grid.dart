@@ -42,45 +42,8 @@ class _ProductosGridState extends State<ProductosGrid> {
   }
 
   Widget _iconoProducto(Producto producto) {
-    final nombre = producto.nombre.toLowerCase();
-    String emoji;
-
-    if (nombre.contains('fresa')) {
-      emoji = '🍓';
-    } else if (nombre.contains('mango')) {
-      emoji = '🥭';
-    } else if (nombre.contains('coco')) {
-      emoji = '🥥';
-    } else if (nombre.contains('limón') || nombre.contains('limon')) {
-      emoji = '🍋';
-    } else if (nombre.contains('vainilla')) {
-      emoji = '🍦';
-    } else if (nombre.contains('chocomenta') || nombre.contains('menta')) {
-      emoji = '🌿';
-    } else if (nombre.contains('chocolate') || nombre.contains('chocomenta')) {
-      emoji = '🍫';
-    } else if (nombre.contains('napolitano')) {
-      emoji = '🍨';
-    } else if (nombre.contains('capuchino') || nombre.contains('café') || nombre.contains('cafe')) {
-      emoji = '☕';
-    } else if (nombre.contains('horchata')) {
-      emoji = '🌾';
-    } else if (nombre.contains('pitahaya')) {
-      emoji = '🌸';
-    } else if (nombre.contains('uva')) {
-      emoji = '🍇';
-    } else if (nombre.contains('piña') || nombre.contains('pina')) {
-      emoji = '🍍';
-    } else if (producto.categoria == 'Bebidas') {
-      emoji = '🥤';
-    } else if (producto.categoria == 'Paletas') {
-      emoji = '🍡';
-    } else {
-      emoji = '🍦';
-    }
-
     return Text(
-      emoji,
+      producto.imagen,
       style: const TextStyle(fontSize: 58),
     );
   }

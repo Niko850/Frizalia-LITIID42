@@ -1,34 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:frizalia/Models/producto.dart';
 import 'package:frizalia/Utils/app_colors.dart';
-import 'package:frizalia/Widgets/categorias_widget.dart';
 
 class HomeView extends StatelessWidget {
   final List<Producto> productos;
-  final List<Producto> filtrados;
-  final String categoria;
-  final List<String> categorias;
-  final VoidCallback abrirBusqueda;
   final VoidCallback verTodos;
-  final Function(String) cambiarCategoria;
   final Widget listadoProductos;
 
   const HomeView({
     super.key,
     required this.productos,
-    required this.filtrados,
-    required this.categoria,
-    required this.categorias,
-    required this.abrirBusqueda,
     required this.verTodos,
-    required this.cambiarCategoria,
     required this.listadoProductos,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 88),
       children: [
         Row(
           children: [
@@ -37,7 +26,7 @@ class HomeView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'FRIZALIA GELATERÍA',
+                    'FRIZALIA PALETERÍA',
                     style: TextStyle(
                       color: AppColors.rosaFuerte,
                       fontSize: 14,
@@ -48,7 +37,7 @@ class HomeView extends StatelessWidget {
                   SizedBox(height: 7),
 
                   Text(
-                    'Pantalla principal',
+                    'Inicio',
                     style: TextStyle(
                       fontSize: 29,
                       fontWeight: FontWeight.bold,
@@ -58,47 +47,11 @@ class HomeView extends StatelessWidget {
                 ],
               ),
             ),
-            const CircleAvatar(
-              radius: 27,
-              backgroundColor: AppColors.avatar,
-              child: Text('🍦', style: TextStyle(fontSize: 27)),
-            ),
+            Image.asset('assets/logo_frizalia.png', width: 60),
           ],
         ),
 
         const SizedBox(height: 30),
-
-        InkWell(
-          onTap: abrirBusqueda,
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.borde),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.search, size: 28, color: AppColors.gris),
-                SizedBox(width: 13),
-                Text(
-                  'Buscar productos...',
-                  style: TextStyle(color: AppColors.hint, fontSize: 17),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 25),
-
-        CategoriasWidget(
-          categoriaSeleccionada: categoria,
-          categorias: categorias,
-          onCategoriaSeleccionada: cambiarCategoria,
-        ),
-
-        const SizedBox(height: 27),
 
         Container(
           padding: const EdgeInsets.all(23),
@@ -153,7 +106,7 @@ class HomeView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              'Populares',
+              'Productos',
               style: TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.bold,
@@ -173,8 +126,6 @@ class HomeView extends StatelessWidget {
         const SizedBox(height: 15),
 
         listadoProductos,
-
-        const SizedBox(height: 25),
       ],
     );
   }

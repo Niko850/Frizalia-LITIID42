@@ -34,38 +34,13 @@ class FavoritosView extends StatelessWidget {
       }
     }
 
-    // Si viene con tamaño/toppings (ej. "Helado de fresa - Mediano - ..."),
-    // intenta encontrar el producto base en el catálogo.
-    final base = limpio.split(' - ').first.trim();
-    if (base.isNotEmpty) {
-      for (final p in catalogo) {
-        final pNombre = p.nombre.trim().toLowerCase();
-        if (pNombre == base || limpio.startsWith(pNombre)) {
-          return p;
-        }
-      }
-    }
-
     return null;
-  }
-
-  Producto _construirProductoRespaldo(String nombre, Producto? base) {
-    return Producto(
-      id: base?.id ?? nombre.hashCode.abs(),
-      nombre: nombre,
-      descripcion: base?.descripcion ?? '',
-      categoria: base?.categoria ?? 'Favoritos',
-      precio: base?.precio ?? 0.0,
-      stock: base?.stock ?? 99,
-      imagen: base?.imagen ?? '🍦',
-      imagenUrl: base?.imagenUrl,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final masPedidos = frecuenciaPedidos.entries
-        .where((entry) => entry.value >= 2)
+        .where((entry) => (entry.value >= 2 || favoritosManuales.contains(entry.key)) && _buscarProductoEnCatalogo(entry.key) != null)
         .toList();
 
     masPedidos.sort((a, b) {
@@ -145,10 +120,7 @@ class FavoritosView extends StatelessWidget {
           final nombre = entry.key;
           final vecesPedido = entry.value;
           final productoMatch = _buscarProductoEnCatalogo(nombre);
-          final productoParaCarrito = _construirProductoRespaldo(
-            nombre,
-            productoMatch,
-          );
+          final productoParaCarrito = productoMatch!;
 
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -195,10 +167,10 @@ class FavoritosView extends StatelessWidget {
                           fontSize: 12.5,
                         ),
                       ),
-                      if (productoMatch != null) ...[
+                      ...[
                         const SizedBox(height: 4),
                         Text(
-                          '\$${productoMatch.precio.toStringAsFixed(2)}',
+                          '\$${productoParaCarrito.precio.toStringAsFixed(2)}',
                           style: const TextStyle(
                             color: AppColors.texto,
                             fontWeight: FontWeight.w700,

@@ -24,7 +24,7 @@ class SearchView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 88),
       children: [
         const Text(
           'Buscar productos',
@@ -38,7 +38,7 @@ class SearchView extends StatelessWidget {
         const SizedBox(height: 8),
 
         const Text(
-          'Encuentra tus paletas, helados y aguas naturales favoritas.',
+          'Encuentra tus sabores favoritos.',
           style: TextStyle(color: AppColors.gris),
         ),
 

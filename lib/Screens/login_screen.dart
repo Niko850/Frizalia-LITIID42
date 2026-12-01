@@ -16,6 +16,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool mostrarContrasena = false;
   bool cargando = false;
+  bool recordar = false;
 
   @override
   void dispose() {
@@ -38,6 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await ApiService.instance.iniciarSesion(
         correo: correoController.text.trim(),
         password: contrasenaController.text,
+        recordar: recordar,
       );
       if (!mounted) return;
       Navigator.pushReplacement(
@@ -103,7 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           BoxShadow(color: Color(0x20E6A9B9), blurRadius: 15),
                         ],
                       ),
-                      child: const Text('🍦', style: TextStyle(fontSize: 52)),
+                      child: Image.asset('assets/logo_frizalia.png', fit: BoxFit.contain),
                     ),
 
                     const SizedBox(height: 28),
@@ -124,7 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(fontSize: 16, color: Color(0xFF777177)),
                     ),
 
-                    const SizedBox(height: 140),
+                    const SizedBox(height: 48),
 
                     TextField(
                       controller: correoController,
@@ -165,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           icon: Icon(
                             mostrarContrasena
                                 ? Icons.visibility
-                                : Icons.lock_outline,
+                                : Icons.visibility_off_outlined,
                             color: const Color(0xFFBDB6B9),
                           ),
                           onPressed: () {
@@ -191,7 +193,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 35),
+                    CheckboxListTile(value: recordar, onChanged: cargando ? null : (v) => setState(() => recordar = v ?? false),
+                      controlAffinity: ListTileControlAffinity.leading, contentPadding: EdgeInsets.zero,
+                      title: const Text('Recordarme'), subtitle: const Text('Mantener sesión hasta que expire')),
+                    const SizedBox(height: 12),
 
                     SizedBox(
                       width: double.infinity,
@@ -247,12 +252,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 80),
 
-                    const Text(
-                      'Términos y condiciones',
-                      style: TextStyle(fontSize: 14, color: Color(0xFF918B90)),
-                    ),
                   ],
                 ),
               ),

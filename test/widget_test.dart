@@ -1,26 +1,41 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import 'package:frizalia/Screens/perfil_screen.dart';
 import 'package:frizalia/main.dart';
+import 'package:frizalia/Screens/splash_screen.dart';
+import 'package:frizalia/Screens/login_screen.dart';
 
 void main() {
-  testWidgets('Splash screen navigates to profile after 3 seconds', (WidgetTester tester) async {
-    await tester.pumpWidget(const FrizaliaApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-    expect(find.text('Delfines Store'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pump();
-
-    expect(find.byType(ProfileScreen), findsOneWidget);
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
   });
+
+  testWidgets(
+    'Frizalia muestra el Splash y navega al Login sin sesión guardada',
+    (WidgetTester tester) async {
+      // Iniciar la aplicación.
+      await tester.pumpWidget(const FrizaliaApp());
+
+      // Verificar la pantalla de bienvenida.
+      expect(find.byType(SplashScreen), findsOneWidget);
+      expect(find.text('Frizalia'), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      // Esperar el tiempo establecido en el Splash.
+      await tester.pump(const Duration(milliseconds: 700));
+
+      // Esperar a que termine la navegación.
+      await tester.pumpAndSettle();
+
+      // Verificar que se muestra el inicio de sesión.
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(SplashScreen), findsNothing);
+      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(find.text('Crear una cuenta'), findsOneWidget);
+    },
+  );
 }

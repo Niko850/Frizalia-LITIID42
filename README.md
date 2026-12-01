@@ -1,36 +1,63 @@
-# Frizalia móvil
+# Frizalia Mobile
 
-Aplicación Flutter para clientes. Consume productos, categorías, autenticación, solicitudes e historial del backend Frizalia.
+Aplicación móvil para los clientes de Frizalia,
+desarrollada con Flutter y Dart.
 
-## Ejecutar
+## Tecnologías
 
-### 1. Iniciar la API incluida
+- Flutter
+- Dart
+- API REST
+- Node.js
+- Express
+- MySQL
+- JWT
 
-```sh
-cd server
-npm start
-```
+## Funcionalidades
 
-La API escucha en `0.0.0.0:3000` y almacena los datos locales en `server/data.json`. Los datos iniciales incluyen categorías y productos disponibles. Puedes definir otro puerto y secreto JWT:
+- Inicio de sesión y registro de clientes.
+- Consulta y búsqueda de productos.
+- Carrito de productos.
+- Solicitudes de recogida.
+- Historial y cancelación de pedidos.
+- Favoritos.
+- Edición de perfil.
+- Persistencia segura de sesión.
 
-```sh
-$env:PORT="3000"
-$env:JWT_SECRET="cambia-este-secreto"
-npm start
-```
+## Backend
 
-### 2. Ejecutar Flutter
+La aplicación utiliza el backend oficial de Frizalia.
 
-- Android Emulator: `http://10.0.2.2:3000/api`.
-- iOS Simulator, web y escritorio local: `http://127.0.0.1:3000/api`.
-- Teléfono físico: usa la IP LAN del equipo que ejecuta el backend.
+Repositorio:
+https://github.com/Rlb345lo/Frizalia
 
-```sh
+El backend debe estar ejecutándose en el puerto 3000
+y conectado a la base de datos frizalia_db.
+
+## Instalación
+
+flutter pub get
+
+## Ejecutar en Android
+
+flutter run
+
+La dirección predeterminada para el emulador es:
+
+http://10.0.2.2:3000/api
+
+Para utilizar un dispositivo físico, configurar la IP
+local de la computadora donde se ejecuta el backend:
+
 flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000/api
-```
 
-Sustituye la IP de ejemplo por la del equipo y conecta ambos dispositivos a la misma red. HTTP y tráfico cleartext están habilitados para desarrollo local; no publiques la app así, usa HTTPS en producción.
+La dirección IP anterior es un ejemplo.
 
-## Catálogo
+## Verificar código
 
-La API incluida crea automáticamente categorías y productos iniciales. Solo los productos disponibles con stock mayor que cero se muestran en el móvil. Los cambios de stock se conservan en `server/data.json`.
+flutter analyze
+
+## Base de datos
+
+La aplicación no se conecta directamente a MySQL.
+Todas las operaciones se realizan mediante la API REST.

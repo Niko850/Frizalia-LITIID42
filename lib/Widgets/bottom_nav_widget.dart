@@ -3,11 +3,13 @@ import 'package:frizalia/Utils/app_colors.dart';
 
 class BottomNavWidget extends StatelessWidget {
   final int paginaActual;
+  final int cantidadCarrito;
   final Function(int) onTap;
 
   const BottomNavWidget({
     super.key,
     required this.paginaActual,
+    this.cantidadCarrito = 0,
     required this.onTap,
   });
 
@@ -24,13 +26,13 @@ class BottomNavWidget extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _botonNavegacion(Icons.home, 'Home', 0),
+            _botonNavegacion(Icons.home, 'Inicio', 0),
 
-            _botonNavegacion(Icons.search, 'Search', 1),
+            _botonNavegacion(Icons.search, 'Buscar', 1),
 
-            _botonNavegacion(Icons.favorite_outline, 'Favoritos', 2),
+            _botonNavegacion(Icons.shopping_bag_outlined, 'Carrito', 2),
 
-            _botonNavegacion(Icons.person_outline, 'Profile', 3),
+            _botonNavegacion(Icons.person_outline, 'Perfil', 3),
           ],
         ),
       ),
@@ -46,17 +48,16 @@ class BottomNavWidget extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: activo ? AppColors.fondoActivo : Colors.transparent,
               ),
-              child: Icon(
-                icono,
-                color: activo ? AppColors.rosaFuerte : AppColors.iconoInactivo,
-                size: 25,
-              ),
+              child: Badge(isLabelVisible: indice == 2 && cantidadCarrito > 0,
+                label: Text('$cantidadCarrito'),
+                child: Icon(icono, color: activo ? AppColors.rosaFuerte : AppColors.iconoInactivo, size: 25)),
             ),
 
             const SizedBox(height: 5),

@@ -33,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late ProductoService productoService;
 
   int pagina = 0;
+  bool _enviandoPedido = false;
   late String _correo;
 
   String categoria = 'Todos';
@@ -57,7 +58,6 @@ class _HomeScreenState extends State<HomeScreen> {
       seleccionados: seleccionados,
     );
     cargarCatalogo();
-    cargarMasPedidos();
   }
 
   void _persistirPedidoEnCurso() {
@@ -150,11 +150,12 @@ class _HomeScreenState extends State<HomeScreen> {
       seleccionados.values.fold(0, (acc, cant) => acc + cant);
 
   void cambiarPagina(int nuevaPagina) {
+    if (_enviandoPedido) return;
     setState(() {
       pagina = nuevaPagina;
     });
     if (nuevaPagina == 2) {
-      cargarMasPedidos();
+      cargarCatalogo();
     }
   }
 
@@ -177,71 +178,53 @@ class _HomeScreenState extends State<HomeScreen> {
     mostrarMensaje('${producto.nombre} agregado al carrito');
   }
 
-  Future<void> abrirCarrito() async {
-    if (cargandoCatalogo || errorCatalogo != null) {
-      mostrarMensaje('Actualiza el catálogo antes de continuar');
-      return;
+  Widget _carrito() {
+    if (cargandoCatalogo) return const Center(child: CircularProgressIndicator());
+    if (errorCatalogo != null) {
+      return Center(child: TextButton.icon(onPressed: cargarCatalogo,
+        icon: const Icon(Icons.refresh), label: const Text('Reintentar catálogo')));
     }
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => StatefulBuilder(
-          builder: (context, setModalState) {
-            return ListaScreen(
-              productos: _productosParaPedido(),
-              cantidades: seleccionados,
-              subtotal: _totalParaPedido(),
-              onDisminuir: (producto) {
-                productoService.cambiarCantidad(producto, -1);
-                _persistirPedidoEnCurso();
-                if (mounted) setState(() {});
-                setModalState(() {});
-              },
-              onAumentar: (producto) {
-                if (!productoService.agregarProducto(producto)) {
-                  mostrarMensaje('No hay más unidades disponibles');
-                  return;
-                }
-                _persistirPedidoEnCurso();
-                if (mounted) setState(() {});
-                setModalState(() {});
-              },
-              onBuscar: () {
-                Navigator.pop(context);
-                cambiarPagina(1);
-              },
-              onSolicitar: (minutosLlegada) async {
-                final respuesta = await ApiService.instance.crearSolicitud(
-                  productos: _productosParaPedido(),
-                  cantidades: Map<int, int>.from(seleccionados),
-                  minutosLlegada: minutosLlegada,
-                );
-                productoService.vaciarLista();
-                CarritoCache.instance.limpiarEstado(_correo);
-                if (mounted) {
-                  setState(() {});
-                  cargarMasPedidos();
-                }
-                if (context.mounted) setModalState(() {});
-                return respuesta['folio']?.toString() ??
-                    'FRZ-${respuesta['id_solicitud'] ?? ''}';
-              },
-            );
-          },
-        ),
-      ),
+    return ListaScreen(
+      productos: _productosParaPedido(), cantidades: seleccionados,
+      subtotal: _totalParaPedido(),
+      onDisminuir: (p) { setState(() => productoService.cambiarCantidad(p, -1)); _persistirPedidoEnCurso(); },
+      onAumentar: agregarProducto,
+      onBuscar: () => cambiarPagina(1),
+      onEnviando: (valor) { if (mounted) setState(() => _enviandoPedido = valor); },
+      onSolicitar: (minutos) async {
+        final respuesta = await ApiService.instance.crearSolicitud(
+          productos: _productosParaPedido(), cantidades: Map<int, int>.from(seleccionados), minutosLlegada: minutos);
+        productoService.vaciarLista();
+        CarritoCache.instance.limpiarEstado(_correo);
+        if (mounted) setState(() {});
+        return respuesta['folio']?.toString() ?? 'FRZ-${respuesta['id_solicitud'] ?? ''}';
+      },
     );
-    if (mounted) await cargarCatalogo();
+  }
+
+  Future<void> _abrirFavoritos() async {
+    await cargarMasPedidos();
+    if (!mounted) return;
+    await Navigator.push<void>(context, MaterialPageRoute(builder: (ctx) => Scaffold(
+      backgroundColor: AppColors.fondo,
+      appBar: AppBar(title: const Text('Favoritos')),
+      body: FavoritosView(catalogo: productos, frecuenciaPedidos: frecuenciaPedidos,
+        favoritosManuales: favoritosManuales, isLoading: cargandoFavoritos,
+        onToggleFavorito: toggleFavoritoManual, onAgregar: agregarProducto,
+        onExplorar: () { Navigator.pop(ctx); cambiarPagina(1); }),
+    )));
   }
 
   void mostrarMensaje(String mensaje) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(mensaje)));
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
-  void cerrarSesion() {
+  Future<void> cerrarSesion() async {
     _persistirPedidoEnCurso();
-    ApiService.instance.cerrarSesion();
+    await ApiService.instance.cerrarSesion();
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -261,26 +244,9 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             HomeView(
               productos: disponibles,
-              filtrados: filtrados,
-              categoria: categoria,
-              categorias: categorias,
-              abrirBusqueda: () {
-                cambiarPagina(1);
-              },
-              verTodos: () {
-                setState(() {
-                  categoria = 'Todos';
-                  busqueda = '';
-                  pagina = 1;
-                });
-              },
-              cambiarCategoria: (valor) {
-                setState(() {
-                  categoria = valor;
-                });
-              },
+              verTodos: () => cambiarPagina(1),
               listadoProductos: ProductosGrid(
-                productos: filtrados,
+                productos: disponibles,
                 onAgregar: agregarProducto,
                 isLoading: cargandoCatalogo,
                 error: errorCatalogo,
@@ -309,21 +275,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 });
               },
             ),
-            FavoritosView(
-              catalogo: productos,
-              frecuenciaPedidos: frecuenciaPedidos,
-              favoritosManuales: favoritosManuales,
-              isLoading: cargandoFavoritos,
-              onToggleFavorito: toggleFavoritoManual,
-              onAgregar: agregarProducto,
-              onExplorar: () => cambiarPagina(1),
-            ),
+            _carrito(),
             ProfileScreen(
               nombre:
                   ApiService.instance.usuario?['nombre'] as String? ??
                   'Cliente',
               correo: _correo,
               onCerrarSesion: cerrarSesion,
+              onFavoritos: _abrirFavoritos,
               onActualizado: (cuenta) {
                 final nuevoCorreo = cuenta['correo']?.toString() ?? _correo;
                 CarritoCache.instance.limpiarEstado(_correo);
@@ -334,47 +293,23 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      floatingActionButton: pagina == 3 ? null : Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          FloatingActionButton.extended(
-            heroTag: 'btnPedidosRecientes',
-            onPressed: () => mostrarPedidosRecientesSheet(
-              context: context,
-              onMensaje: mostrarMensaje,
-            ),
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.texto,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: AppColors.borde),
-            ),
-            icon: const Icon(
-              Icons.receipt_long_rounded,
-              color: AppColors.rosaFuerte,
-            ),
-            label: const Text(
-              'Pedidos recientes',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-          const SizedBox(height: 10),
-          FloatingActionButton.extended(
-            heroTag: 'btnCarrito',
-            onPressed: abrirCarrito,
-            backgroundColor: AppColors.rosaFuerte,
-            foregroundColor: Colors.white,
-            icon: const Icon(Icons.shopping_bag_rounded),
-            label: Text(
-              'Carrito ($cantidadCarrito) · \$${_totalParaPedido().toStringAsFixed(2)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: pagina < 2
+          ? FloatingActionButton.extended(
+              heroTag: 'btnPedidosRecientes',
+              onPressed: () => mostrarPedidosRecientesSheet(
+                context: context,
+                onMensaje: mostrarMensaje,
+              ),
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.rosaFuerte,
+              icon: const Icon(Icons.receipt_long_rounded),
+              label: const Text('Pedidos recientes'),
+            )
+          : null,
       bottomNavigationBar: BottomNavWidget(
         paginaActual: pagina,
+        cantidadCarrito: cantidadCarrito,
         onTap: cambiarPagina,
       ),
     );

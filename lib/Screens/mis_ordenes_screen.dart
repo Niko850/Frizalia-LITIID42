@@ -97,6 +97,13 @@ class _ListaSolicitudesState extends State<ListaSolicitudes> {
     _ => estado,
   };
 
+  Color _colorEstado(String estado) => switch (estado) {
+    'ENTREGADA' || 'LISTA' => Colors.green.shade800,
+    'CANCELADA' || 'RECHAZADA' => Colors.red.shade700,
+    'PENDIENTE' => Colors.orange.shade900,
+    _ => AppColors.rosaFuerte,
+  };
+
   String _fecha(dynamic valor) {
     final fecha = DateTime.tryParse('$valor')?.toLocal();
     if (fecha == null) return 'Fecha no disponible';
@@ -129,7 +136,7 @@ class _ListaSolicitudesState extends State<ListaSolicitudes> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [Expanded(child: Text(folio, style: const TextStyle(fontWeight: FontWeight.bold))),
-            Flexible(child: Text(_estado(estado), textAlign: TextAlign.end, style: const TextStyle(color: AppColors.rosaFuerte, fontWeight: FontWeight.bold)))]),
+            Flexible(child: Text(_estado(estado), textAlign: TextAlign.end, style: TextStyle(color: _colorEstado(estado), fontWeight: FontWeight.bold)))]),
           const SizedBox(height: 8),
           Text(_fecha(pedido['fecha_solicitud']), style: const TextStyle(color: AppColors.gris)),
           if (pedido['minutos_llegada'] != null) Text('Llegada indicada: ${pedido['minutos_llegada']} min'),

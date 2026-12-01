@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:frizalia/Screens/pantalla_principal.dart';
 import 'package:frizalia/Services/api_service.dart';
@@ -10,252 +12,159 @@ class RegistroScreen extends StatefulWidget {
 }
 
 class _RegistroScreenState extends State<RegistroScreen> {
-  bool _termsAccepted = false;
+  final _formulario = GlobalKey<FormState>();
+  final _nombre = TextEditingController();
+  final _apellido = TextEditingController();
+  final _correo = TextEditingController();
+  final _telefono = TextEditingController();
+  final _password = TextEditingController();
+  final _confirmacion = TextEditingController();
+
   bool _cargando = false;
+  bool _mostrarPassword = false;
+  bool _mostrarConfirmacion = false;
 
-  final TextEditingController nombreController = TextEditingController();
-
-  final TextEditingController apellidoController = TextEditingController();
-
-  final TextEditingController correoController = TextEditingController();
-
-  final TextEditingController telefonoController = TextEditingController();
-
-  final TextEditingController passwordController = TextEditingController();
+  static const _rosa = Color(0xFFC21865);
+  static const _amarillo = Color(0xFFF6E7AC);
 
   @override
   void dispose() {
-    nombreController.dispose();
-    apellidoController.dispose();
-    correoController.dispose();
-    telefonoController.dispose();
-    passwordController.dispose();
+    for (final controller in [
+      _nombre, _apellido, _correo, _telefono, _password, _confirmacion,
+    ]) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> registrarUsuario() async {
-    if (_cargando) return;
-    if (nombreController.text.isEmpty ||
-        correoController.text.isEmpty ||
-        telefonoController.text.isEmpty ||
-        passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Completa todos los campos obligatorios')),
-      );
-      return;
-    }
+  String get _nombreCompleto => [
+    _nombre.text.trim(),
+    _apellido.text.trim(),
+  ].where((parte) => parte.isNotEmpty).join(' ');
 
-    if (!_termsAccepted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Debes aceptar los términos y condiciones'),
-        ),
-      );
-      return;
-    }
-
+  Future<void> _registrar() async {
+    if (_cargando || !_formulario.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() => _cargando = true);
     try {
-      final nombreCompleto = [
-        nombreController.text.trim(),
-        apellidoController.text.trim(),
-      ].where((parte) => parte.isNotEmpty).join(' ');
+      final correo = _correo.text.trim().toLowerCase();
       await ApiService.instance.registrarCliente(
-        nombre: nombreCompleto,
-        correo: correoController.text.trim(),
-        password: passwordController.text,
-        telefono: telefonoController.text.trim(),
+        nombre: _nombreCompleto,
+        correo: correo,
+        password: _password.text,
+        telefono: _telefono.text.trim(),
       );
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              HomeScreen(correo: correoController.text.trim()),
-        ),
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => HomeScreen(correo: correo)),
+        (route) => false,
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString().replaceFirst('Exception: ', '')),
-        ),
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
       );
     } finally {
-      if (mounted) setState(() => _cargando = false);
+      if (mounted) {
+        setState(() => _cargando = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF2D2D2D)),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Frizalia App',
-          style: TextStyle(color: Color(0xFF757575), fontSize: 14),
-        ),
-        actions: const [
-          Center(
-            child: Padding(
-              padding: EdgeInsets.only(right: 16.0),
-              child: Text(
-                '🟣 02 Sign Up',
-                style: TextStyle(color: Color(0xFF757575), fontSize: 12),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Container(
+      backgroundColor: const Color(0xFFFFF9F9),
+      body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFEEF2), Color(0xFFFFFDF5), Color(0xFFFFFFFF)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF0F5), Colors.white, Color(0xFFFFF8DC)],
           ),
         ),
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 8.0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Crear una cuenta 🍧',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2D2D2D),
-                  ),
-                ),
-
-                const SizedBox(height: 6),
-
-                const Text(
-                  'Únete para disfrutar de tus momentos más dulces',
-                  style: TextStyle(fontSize: 14, color: Color(0xFF757575)),
-                ),
-
-                const SizedBox(height: 24),
-
-                _buildTextField('Nombre', controller: nombreController),
-
-                const SizedBox(height: 12),
-
-                _buildTextField(
-                  'Apellido (Opcional)',
-                  controller: apellidoController,
-                ),
-
-                const SizedBox(height: 12),
-
-                _buildTextField(
-                  'Correo electrónico',
-                  controller: correoController,
-                ),
-
-                const SizedBox(height: 12),
-
-                _buildTextField(
-                  'Numero telefónico',
-                  controller: telefonoController,
-                  keyboardType: TextInputType.phone,
-                ),
-
-                const SizedBox(height: 12),
-
-                _buildTextField(
-                  'Contraseña',
-                  controller: passwordController,
-                  obscureText: true,
-                ),
-
-                const SizedBox(height: 16),
-
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: Checkbox(
-                        value: _termsAccepted,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        activeColor: const Color(0xFFFF8FAB),
-                        onChanged: (value) {
-                          setState(() {
-                            _termsAccepted = value ?? false;
-                          });
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Acepto los términos y condiciones',
-                      style: TextStyle(color: Color(0xFF555555), fontSize: 13),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 24),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: _cargando ? null : registrarUsuario,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF6E2B3),
-                      foregroundColor: const Color(0xFF2D2D2D),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: _cargando
-                        ? const Center(
-                            child: SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Text(
-                                'Sign Up',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward, size: 18),
-                            ],
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Form(
+                  key: _formulario,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Volver',
+                            onPressed: _cargando ? null : () => Navigator.pop(context),
+                            icon: const Icon(Icons.arrow_back_rounded),
                           ),
+                          const Spacer(),
+                          const Text('FRIZALIA', style: TextStyle(color: _rosa, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                        ],
+                      ),
+                      Center(
+                        child: Container(
+                          width: 104,
+                          height: 88,
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: const Color(0xFFF5C8D9), width: 2),
+                          ),
+                          child: Image.asset('assets/logo_frizalia.png', fit: BoxFit.contain),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text('Crear una cuenta', textAlign: TextAlign.center, style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      const Text('Disfruta tus sabores favoritos y realiza tus pedidos.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF777078), fontSize: 14)),
+                      const SizedBox(height: 24),
+                      _campo(_nombre, 'Nombre', Icons.person_outline, validator: (valor) {
+                        if (valor == null || valor.trim().isEmpty) return 'Ingresa tu nombre';
+                        if (_nombreCompleto.length > 100) return 'El nombre completo supera 100 caracteres';
+                        return null;
+                      }, capitalizacion: TextCapitalization.words),
+                      _campo(_apellido, 'Apellido (opcional)', Icons.person_outline, capitalizacion: TextCapitalization.words),
+                      _campo(_correo, 'Correo electrónico', Icons.alternate_email, teclado: TextInputType.emailAddress, validator: (valor) {
+                        final correo = (valor ?? '').trim();
+                        if (correo.length > 150 || !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(correo)) return 'Ingresa un correo válido';
+                        return null;
+                      }),
+                      _campo(_telefono, 'Teléfono (opcional)', Icons.phone_outlined, teclado: TextInputType.phone, validator: (valor) {
+                        if ((valor ?? '').trim().length > 20) return 'Máximo 20 caracteres';
+                        return null;
+                      }),
+                      _campo(_password, 'Contraseña', Icons.lock_outline, ocultar: !_mostrarPassword, sufijo: _botonVisibilidad(_mostrarPassword, () => setState(() => _mostrarPassword = !_mostrarPassword)), validator: (valor) {
+                        final password = valor ?? '';
+                        if (password.length < 8) return 'Mínimo 8 caracteres';
+                        if (utf8.encode(password).length > 72) return 'La contraseña supera 72 bytes';
+                        return null;
+                      }),
+                      _campo(_confirmacion, 'Confirmar contraseña', Icons.lock_outline, ocultar: !_mostrarConfirmacion, sufijo: _botonVisibilidad(_mostrarConfirmacion, () => setState(() => _mostrarConfirmacion = !_mostrarConfirmacion)), validator: (valor) => valor != _password.text ? 'Las contraseñas no coinciden' : null),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 54,
+                        child: ElevatedButton(
+                          onPressed: _cargando ? null : _registrar,
+                          style: ElevatedButton.styleFrom(backgroundColor: _amarillo, foregroundColor: const Color(0xFF30242D), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                          child: _cargando
+                              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: _rosa))
+                              : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text('Crear cuenta', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)), SizedBox(width: 8), Icon(Icons.arrow_forward_rounded)]),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: _cargando ? null : () => Navigator.pop(context),
+                        child: const Text('¿Ya tienes cuenta? Iniciar sesión', style: TextStyle(color: _rosa)),
+                      ),
+                    ],
                   ),
                 ),
-
-                const SizedBox(height: 30),
-
-                const Center(
-                  child: Text(
-                    'Términos y condiciones',
-                    style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 12),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -263,32 +172,51 @@ class _RegistroScreenState extends State<RegistroScreen> {
     );
   }
 
-  Widget _buildTextField(
-    String hint, {
-    required TextEditingController controller,
-    bool obscureText = false,
-    TextInputType keyboardType = TextInputType.text,
+  Widget _botonVisibilidad(bool visible, VoidCallback cambiar) {
+    return IconButton(
+      tooltip: visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
+      onPressed: cambiar,
+      icon: Icon(visible ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+    );
+  }
+
+  Widget _campo(
+    TextEditingController controller,
+    String etiqueta,
+    IconData icono, {
+    TextInputType teclado = TextInputType.text,
+    TextCapitalization capitalizacion = TextCapitalization.none,
+    bool ocultar = false,
+    Widget? sufijo,
+    String? Function(String?)? validator,
   }) {
-    return TextField(
-      controller: controller,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF9E9E9E)),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 16,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFFCE4EC), width: 1),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFFF8FAB), width: 1),
+    final borde = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(color: Color(0xFFF2DDE5)),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        enabled: !_cargando,
+        keyboardType: teclado,
+        textCapitalization: capitalizacion,
+        obscureText: ocultar,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.next,
+        validator: validator,
+        decoration: InputDecoration(
+          labelText: etiqueta,
+          prefixIcon: Icon(icono, color: const Color(0xFF91878D)),
+          suffixIcon: sufijo,
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+          border: borde,
+          enabledBorder: borde,
+          focusedBorder: borde.copyWith(borderSide: const BorderSide(color: _rosa)),
+          errorMaxLines: 2,
         ),
       ),
     );

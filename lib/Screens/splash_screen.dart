@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:frizalia/Screens/login_screen.dart';
+import 'package:frizalia/Screens/pantalla_principal.dart';
+import 'package:frizalia/Services/api_service.dart';
 import 'package:frizalia/Utils/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,12 +18,15 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
 
-    Timer(const Duration(seconds: 2), () {
+    Timer(const Duration(milliseconds: 700), () async {
+      final restaurada = await ApiService.instance.restaurarSesion();
       if (!mounted) return;
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        MaterialPageRoute(builder: (context) => restaurada
+          ? HomeScreen(correo: '${ApiService.instance.usuario?['correo'] ?? ''}')
+          : const LoginScreen()),
       );
     });
   }
@@ -33,19 +38,19 @@ class _SplashScreenState extends State<SplashScreen> {
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Icon(Icons.storefront, size: 90, color: AppColors.rosaFuerte),
-            SizedBox(height: 20),
-            Text(
-              'Paletería',
+          children: [
+            Image.asset('assets/logo_frizalia.png', width: 180),
+            const SizedBox(height: 20),
+            const Text(
+              'Frizalia',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
                 color: AppColors.texto,
               ),
             ),
-            SizedBox(height: 20),
-            CircularProgressIndicator(color: AppColors.rosaFuerte),
+            const SizedBox(height: 20),
+            const CircularProgressIndicator(color: AppColors.rosaFuerte),
           ],
         ),
       ),
