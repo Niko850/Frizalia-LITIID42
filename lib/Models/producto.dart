@@ -2,6 +2,7 @@ class Producto {
   final int id;
   final String nombre;
   final String descripcion;
+  final String presentacion;
   final String categoria;
   final double precio;
   final int stock;
@@ -12,6 +13,7 @@ class Producto {
     required this.id,
     required this.nombre,
     required this.descripcion,
+    this.presentacion = "",
     required this.categoria,
     required this.precio,
     required this.stock,
@@ -28,7 +30,8 @@ class Producto {
       id: (json['id_producto'] ?? json['id'] ?? 0) as int,
       nombre: (json['nombre'] ?? '') as String,
       descripcion: (json['descripcion'] ?? json['presentacion'] ?? '') as String,
-      categoria: categoriaRaw == 'Nieves' ? 'Helados' : categoriaRaw,
+      categoria: categoriaRaw,
+      presentacion: '${json['presentacion'] ?? ''}',
       precio: double.tryParse('${json['precio'] ?? 0}') ?? 0,
       stock: int.tryParse('${json['stock'] ?? 0}') ?? 0,
       imagen: imagen is String && imagen.isNotEmpty ? imagen : '🍦',
@@ -41,6 +44,7 @@ class Producto {
       'id': id,
       'nombre': nombre,
       'descripcion': descripcion,
+      'presentacion': presentacion,
       'categoria': categoria,
       'precio': precio,
       'stock': stock,
@@ -53,6 +57,7 @@ class Producto {
     int? id,
     String? nombre,
     String? descripcion,
+    String? presentacion,
     String? categoria,
     double? precio,
     int? stock,
@@ -63,6 +68,7 @@ class Producto {
       id: id ?? this.id,
       nombre: nombre ?? this.nombre,
       descripcion: descripcion ?? this.descripcion,
+      presentacion: presentacion ?? this.presentacion,
       categoria: categoria ?? this.categoria,
       precio: precio ?? this.precio,
       stock: stock ?? this.stock,

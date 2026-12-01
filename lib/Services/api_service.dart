@@ -81,7 +81,7 @@ class ApiService {
     dynamic data;
     if (response.body.isNotEmpty) {
       try {
-        data = jsonDecode(response.body);
+        data = jsonDecode(utf8.decode(response.bodyBytes));
       } on FormatException {
         throw Exception('La API respondió con un formato no válido.');
       }
@@ -126,13 +126,8 @@ class ApiService {
         .whereType<Map<String, dynamic>>()
         .map((categoria) => categoria['nombre'])
         .whereType<String>()
-        .map((nombre) => nombre == 'Nieves' ? 'Helados' : nombre)
         .toSet()
         .toList();
-
-    if (!categorias.contains('Aguas Naturales')) {
-      categorias.add('Aguas Naturales');
-    }
 
     return categorias;
   }
@@ -149,8 +144,13 @@ class ApiService {
     if (data is! Map<String, dynamic> || data['token'] is! String) {
       throw Exception('La respuesta de autenticación no es válida.');
     }
+    final cuenta = data['usuario'];
+    if (cuenta is! Map<String, dynamic> || cuenta['rol'] != 'CLIENTE') {
+      cerrarSesion();
+      throw Exception('Esta aplicación es exclusiva para clientes.');
+    }
     _token = data['token'] as String;
-    usuario = data['usuario'] as Map<String, dynamic>?;
+    usuario = cuenta;
   }
 
   Future<void> registrarCliente({
@@ -187,8 +187,6 @@ class ApiService {
             {
               'id_producto': producto.id,
               'cantidad': cantidades[producto.id] ?? 0,
-              'nombre_producto': producto.nombre,
-              'precio_unitario': producto.precio,
             },
         ],
       },

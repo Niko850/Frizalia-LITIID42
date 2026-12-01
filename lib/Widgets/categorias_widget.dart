@@ -9,14 +9,7 @@ class CategoriasWidget extends StatelessWidget {
   const CategoriasWidget({
     super.key,
     required this.categoriaSeleccionada,
-    this.categorias = const [
-      'Paletas',
-      'Helados',
-      'Aguas Naturales',
-      'Pasteles',
-      'Bebidas',
-      'Otros',
-    ],
+    this.categorias = const [],
     required this.onCategoriaSeleccionada,
   });
 

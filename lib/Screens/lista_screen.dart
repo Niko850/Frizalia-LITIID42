@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frizalia/Models/producto.dart';
 import 'package:frizalia/Utils/app_colors.dart';
-import 'package:frizalia/Widgets/editar_producto_pedido_sheet.dart';
 import 'package:frizalia/Widgets/item_pedido_card.dart';
 
 class ListaScreen extends StatefulWidget {
@@ -12,10 +11,6 @@ class ListaScreen extends StatefulWidget {
   final ValueChanged<Producto> onAumentar;
   final VoidCallback onBuscar;
   final Future<String> Function(int minutosLlegada) onSolicitar;
-  final void Function(Producto anterior, Producto actualizado)?
-      onActualizarProducto;
-  final double precioToppingExtra;
-
   const ListaScreen({
     super.key,
     required this.productos,
@@ -25,8 +20,6 @@ class ListaScreen extends StatefulWidget {
     required this.onAumentar,
     required this.onBuscar,
     required this.onSolicitar,
-    this.onActualizarProducto,
-    this.precioToppingExtra = 5.0,
   });
 
   @override
@@ -34,26 +27,7 @@ class ListaScreen extends StatefulWidget {
 }
 
 class _ListaScreenState extends State<ListaScreen> {
-  Future<void> _editarItem(
-    int index,
-    Producto producto,
-    DetallePersonalizacionPedido info,
-  ) async {
-    final actualizado = await EditorPedidoHelper.abrirEditor(
-      context,
-      producto: producto,
-      actual: info,
-      precioToppingExtra: widget.precioToppingExtra,
-    );
-    if (actualizado == null || !mounted) return;
-
-    setState(() {
-      if (index >= 0 && index < widget.productos.length) {
-        widget.productos[index] = actualizado;
-      }
-    });
-    widget.onActualizarProducto?.call(producto, actualizado);
-  }
+  bool _enviando = false;
 
   @override
   Widget build(BuildContext context) {
@@ -62,20 +36,9 @@ class _ListaScreenState extends State<ListaScreen> {
       (sum, quantity) => sum + quantity,
     );
 
-    double totalCalculado = 0;
-    for (final p in widget.productos) {
-      final cant = widget.cantidades[p.id] ?? 0;
-      if (cant <= 0) continue;
-      final info = EditorPedidoHelper.parsear(p);
-      totalCalculado += EditorPedidoHelper.precioUnitario(
-            p,
-            info,
-            precioToppingExtra: widget.precioToppingExtra,
-          ) *
-          cant;
-    }
-
-    return Scaffold(
+    return PopScope(
+      canPop: !_enviando,
+      child: Scaffold(
       backgroundColor: AppColors.fondo,
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -118,22 +81,12 @@ class _ListaScreenState extends State<ListaScreen> {
                         itemBuilder: (context, index) {
                           final producto = widget.productos[index];
                           final cantidad = widget.cantidades[producto.id] ?? 0;
-                          final info = EditorPedidoHelper.parsear(producto);
-                          final precioUnit = EditorPedidoHelper.precioUnitario(
-                            producto,
-                            info,
-                            precioToppingExtra: widget.precioToppingExtra,
-                          );
-
                           return ItemPedidoCard(
                             producto: producto,
                             cantidad: cantidad,
-                            info: info,
-                            precioUnitario: precioUnit,
-                            precioToppingExtra: widget.precioToppingExtra,
-                            onDisminuir: () => widget.onDisminuir(producto),
-                            onAumentar: () => widget.onAumentar(producto),
-                            onEditar: () => _editarItem(index, producto, info),
+                            onDisminuir: _enviando ? null : () => widget.onDisminuir(producto),
+                            onAumentar: _enviando || cantidad >= producto.stock
+                                ? null : () => widget.onAumentar(producto),
                           );
                         },
                       ),
@@ -162,7 +115,7 @@ class _ListaScreenState extends State<ListaScreen> {
                         ),
                       ),
                       Text(
-                        '\$${totalCalculado.toStringAsFixed(2)}',
+                        '\$${widget.subtotal.toStringAsFixed(2)}',
                         style: const TextStyle(
                           color: AppColors.texto,
                           fontWeight: FontWeight.bold,
@@ -177,9 +130,9 @@ class _ListaScreenState extends State<ListaScreen> {
                   width: double.infinity,
                   height: 48,
                   child: FilledButton.icon(
-                    onPressed: () => _solicitarRecogida(context),
+                    onPressed: _enviando ? null : _solicitarRecogida,
                     icon: const Icon(Icons.shopping_bag_outlined, size: 20),
-                    label: const Text('Solicitar recogida'),
+                    label: Text(_enviando ? 'Enviando...' : 'Solicitar recogida'),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.rosaFuerte,
                       foregroundColor: Colors.white,
@@ -197,6 +150,7 @@ class _ListaScreenState extends State<ListaScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -236,7 +190,7 @@ class _ListaScreenState extends State<ListaScreen> {
           ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
-            onPressed: widget.onBuscar,
+            onPressed: _enviando ? null : widget.onBuscar,
             icon: const Icon(Icons.search),
             label: const Text('Explorar productos'),
           ),
@@ -245,78 +199,77 @@ class _ListaScreenState extends State<ListaScreen> {
     );
   }
 
-  Future<void> _solicitarRecogida(BuildContext context) async {
-    final minutosController = TextEditingController(text: '20');
-    await showDialog<void>(
+  Future<void> _solicitarRecogida() async {
+    if (_enviando || widget.productos.isEmpty) return;
+    int minutos = 20;
+    final elegido = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          icon: const Icon(
-            Icons.shopping_bag_outlined,
-            color: AppColors.rosaFuerte,
-          ),
-          title: const Text('Solicitar recogida'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('¿En cuántos minutos llegarás?'),
-              const SizedBox(height: 12),
-              TextField(
-                controller: minutosController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  suffixText: 'min',
-                  helperText: 'Elige entre 1 y 180 minutos',
-                ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Solicitar recogida'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('¿En cuántos minutos llegarás al local?'),
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: '20',
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                suffixText: 'min',
+                helperText: 'Entre 1 y 180 minutos',
               ),
-            ],
+              onChanged: (valor) => minutos = int.tryParse(valor.trim()) ?? 0,
+            ),
+            const SizedBox(height: 12),
+            const Text('El pedido se paga en caja. El negocio debe aceptarlo.'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar'),
           ),
+          FilledButton(
+            onPressed: () {
+              if (minutos < 1 || minutos > 180) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  const SnackBar(content: Text('Ingresa de 1 a 180 minutos.')),
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, minutos);
+            },
+            child: const Text('Enviar solicitud'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || elegido == null || _enviando) return;
+    setState(() => _enviando = true);
+    try {
+      final folio = await widget.onSolicitar(elegido);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+          title: const Text('Solicitud registrada'),
+          content: Text('Folio: $folio\nEstado: Pendiente de aceptación.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                final minutos = int.tryParse(minutosController.text);
-                if (minutos == null || minutos < 1 || minutos > 180) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Ingresa un tiempo de 1 a 180 minutos.'),
-                    ),
-                  );
-                  return;
-                }
-                setDialogState(() {});
-                try {
-                  final folio = await widget.onSolicitar(minutos);
-                  if (!context.mounted) return;
-                  Navigator.pop(dialogContext);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Solicitud $folio registrada correctamente.',
-                      ),
-                    ),
-                  );
-                } catch (error) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        error.toString().replaceFirst('Exception: ', ''),
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: const Text('Enviar solicitud'),
+              child: const Text('Aceptar'),
             ),
           ],
         ),
-      ),
-    );
-    minutosController.dispose();
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
   }
 }

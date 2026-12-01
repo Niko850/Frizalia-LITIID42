@@ -24,286 +24,6 @@ class ProductosGrid extends StatefulWidget {
 }
 
 class _ProductosGridState extends State<ProductosGrid> {
-  Future<void> _seleccionarAguaNatural(Producto producto) async {
-    final seleccionado = await showDialog<Producto>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Selecciona el tamaño'),
-          content: SizedBox(
-            width: 300,
-            child: Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.pop(
-                        dialogContext,
-                        producto.copyWith(
-                          nombre: '${producto.nombre} · Mediano',
-                          precio: 43,
-                        ),
-                      );
-                    },
-                    child: _tamanoCard(
-                      'VASO MEDIANO',
-                      '\$43.00',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.pop(
-                        dialogContext,
-                        producto.copyWith(
-                          nombre: '${producto.nombre} - Grande',
-                          precio: 60,
-                        ),
-                      );
-                    },
-                    child: _tamanoCard(
-                      'VASO GRANDE',
-                      '\$60.00',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (seleccionado != null) {
-      widget.onAgregar(seleccionado);
-    }
-  }
-
-  Widget _tamanoCard(String titulo, String precio) {
-    return Container(
-      height: 150,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borde),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            titulo,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.texto,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Icon(Icons.local_drink, size: 38),
-          const SizedBox(height: 8),
-          Text(
-            precio,
-            style: const TextStyle(
-              color: AppColors.rosaFuerte,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _seleccionarHelado(Producto producto) async {
-    String tamano = 'Pequeño';
-    int precioTamano = 20;
-    final toppingsSeleccionados = <String>{};
-
-    final seleccionado = await showDialog<Producto>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            double calcularPrecio() {
-              final extras = toppingsSeleccionados.length > 1
-                  ? toppingsSeleccionados.length - 1
-                  : 0;
-              return precioTamano + (extras * 5.0);
-            }
-
-            return AlertDialog(
-              title: const Text('Personaliza tu helado'),
-              content: SizedBox(
-                width: 360,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'TAMAÑO',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.texto,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          for (final opcion in const [
-                            ('Pequeño', 20),
-                            ('Mediano', 25),
-                            ('Grande', 28),
-                          ])
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: InkWell(
-                                  onTap: () {
-                                    setDialogState(() {
-                                      tamano = opcion.$1;
-                                      precioTamano = opcion.$2;
-                                    });
-                                  },
-                                  child: Container(
-                                    height: 105,
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: tamano == opcion.$1
-                                          ? AppColors.rosaSuave
-                                          : Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: tamano == opcion.$1
-                                            ? AppColors.rosaFuerte
-                                            : AppColors.borde,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          opcion.$1.toUpperCase(),
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 5),
-                                        const Icon(Icons.icecream, size: 28),
-                                        Text(
-                                          '\$${opcion.$2}',
-                                          style: const TextStyle(
-                                            color: AppColors.rosaFuerte,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'TOPPINGS',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.texto,
-                        ),
-                      ),
-                      const Text(
-                        'Un topping sin costo adicional',
-                        style: TextStyle(fontSize: 12, color: AppColors.gris),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final topping in const [
-                        'Chispas de chocolate',
-                        'Chispas de colores',
-                        'Jarabe de chocolate',
-                        'Jarabe de fresa',
-                      ])
-                        CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          activeColor: AppColors.rosaFuerte,
-                          title: Text(topping),
-                          subtitle: Text(
-                            toppingsSeleccionados.length < 2 &&
-                                    toppingsSeleccionados.contains(topping)
-                                ? 'Incluido'
-                                : '',
-                            style: const TextStyle(
-                              color: AppColors.rosaFuerte,
-                              fontSize: 11,
-                            ),
-                          ),
-                          value: toppingsSeleccionados.contains(topping),
-                          onChanged: (seleccionado) {
-                            setDialogState(() {
-                              if (seleccionado == true) {
-                                toppingsSeleccionados.add(topping);
-                              } else {
-                                toppingsSeleccionados.remove(topping);
-                              }
-                            });
-                          },
-                        ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Total: \$${calcularPrecio().toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final toppings = toppingsSeleccionados.isEmpty
-                        ? ''
-                        : ' - ${toppingsSeleccionados.join(', ')}';
-                    Navigator.pop(
-                      dialogContext,
-                      producto.copyWith(
-                        nombre:
-                            '${producto.nombre} - $tamano$toppings',
-                        precio: calcularPrecio(),
-                      ),
-                    );
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.rosaFuerte,
-                  ),
-                  child: const Text('Agregar'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    if (seleccionado != null) {
-      widget.onAgregar(seleccionado);
-    }
-  }
-
   Widget _contenidoImagenProducto(Producto producto) {
     if (producto.imagenUrl != null) {
       return ClipRRect(
@@ -351,7 +71,7 @@ class _ProductosGridState extends State<ProductosGrid> {
       emoji = '🍇';
     } else if (nombre.contains('piña') || nombre.contains('pina')) {
       emoji = '🍍';
-    } else if (producto.categoria == 'Aguas Naturales') {
+    } else if (producto.categoria == 'Bebidas') {
       emoji = '🥤';
     } else if (producto.categoria == 'Paletas') {
       emoji = '🍡';
@@ -456,7 +176,9 @@ class _ProductosGridState extends State<ProductosGrid> {
               ),
 
               Text(
-                producto.descripcion,
+                producto.presentacion.isEmpty
+                    ? producto.descripcion
+                    : producto.presentacion,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.gris, fontSize: 12),
@@ -468,11 +190,7 @@ class _ProductosGridState extends State<ProductosGrid> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    producto.categoria == 'Aguas Naturales'
-                        ? 'Desde \$43.00'
-                        : producto.categoria == 'Helados'
-                            ? 'Desde \$20.00'
-                            : '\$${producto.precio.toStringAsFixed(2)}',
+                    '\$${producto.precio.toStringAsFixed(2)}',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -480,15 +198,7 @@ class _ProductosGridState extends State<ProductosGrid> {
                   ),
 
                   InkWell(
-                    onTap: () {
-                      if (producto.categoria == 'Aguas Naturales') {
-                        _seleccionarAguaNatural(producto);
-                      } else if (producto.categoria == 'Helados') {
-                        _seleccionarHelado(producto);
-                      } else {
-                        widget.onAgregar(producto);
-                      }
-                    },
+                    onTap: () => widget.onAgregar(producto),
                     child: Container(
                       padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
