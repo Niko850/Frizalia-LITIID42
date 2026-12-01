@@ -1,350 +1,129 @@
 import 'package:flutter/material.dart';
-import 'package:frizalia/Screens/login_screen.dart';
 import 'package:frizalia/Services/api_service.dart';
-
+import 'package:frizalia/Utils/app_colors.dart';
 import 'mis_ordenes_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   final String nombre;
   final String correo;
   final VoidCallback? onCerrarSesion;
+  final ValueChanged<Map<String, dynamic>> onActualizado;
 
-  const ProfileScreen({
-    super.key,
-    this.nombre = 'Cliente',
-    this.correo = '',
-    this.onCerrarSesion,
-  });
+  const ProfileScreen({super.key, required this.nombre, required this.correo,
+    this.onCerrarSesion, required this.onActualizado});
+
+  Future<void> _editar(BuildContext context) async {
+    try {
+      final cuenta = await ApiService.instance.obtenerPerfil();
+      if (!context.mounted) return;
+      final resultado = await Navigator.push<Map<String, dynamic>>(context,
+        MaterialPageRoute(builder: (_) => _EditarPerfil(cuenta: cuenta)));
+      if (resultado != null && context.mounted) onActualizado(resultado);
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Perfil',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2D2522),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF7D9DE),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'FRIZALIA',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF8B4A58),
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.fondo,
+    child: ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('Perfil', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 26),
+      const CircleAvatar(radius: 46, backgroundColor: AppColors.avatar,
+        child: Icon(Icons.person, size: 54, color: AppColors.rosaFuerte)),
+      const SizedBox(height: 16),
+      Text(nombre, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+      Text(correo, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.gris)),
+      const SizedBox(height: 28),
+      Card(color: Colors.white, child: ListTile(
+        leading: const Icon(Icons.receipt_long, color: AppColors.rosaFuerte),
+        title: const Text('Mis pedidos'), trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const MisOrdenesScreen())))),
+      Card(color: Colors.white, child: ListTile(
+        leading: const Icon(Icons.edit_outlined, color: AppColors.rosaFuerte),
+        title: const Text('Editar perfil y contraseña'), trailing: const Icon(Icons.chevron_right),
+        onTap: () => _editar(context))),
+      const SizedBox(height: 24),
+      FilledButton.icon(onPressed: onCerrarSesion,
+        style: FilledButton.styleFrom(backgroundColor: AppColors.amarillo, foregroundColor: AppColors.texto,
+          minimumSize: const Size.fromHeight(50)),
+        icon: const Icon(Icons.logout), label: const Text('Cerrar sesión')),
+    ]),
+  );
+}
 
-              const SizedBox(height: 24),
+class _EditarPerfil extends StatefulWidget {
+  final Map<String, dynamic> cuenta;
+  const _EditarPerfil({required this.cuenta});
+  @override
+  State<_EditarPerfil> createState() => _EditarPerfilState();
+}
 
-              Stack(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [
-                          const Color(0xFFFCE4EC),
-                          const Color(0xFFFFD180).withValues(alpha: 0.6),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                    child: const CircleAvatar(
-                      radius: 52,
-                      backgroundColor: Color(0xFFFCE4EC),
-                      child: Icon(
-                        Icons.person,
-                        size: 64,
-                        color: Color(0xFFE91E63),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF8E1),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.edit,
-                        size: 16,
-                        color: Color(0xFF5D4037),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+class _EditarPerfilState extends State<_EditarPerfil> {
+  final _form = GlobalKey<FormState>();
+  late final TextEditingController _nombre, _correo, _telefono;
+  final _actual = TextEditingController();
+  final _nueva = TextEditingController();
+  final _confirmar = TextEditingController();
+  bool _guardando = false;
+  String? _error;
 
-              const SizedBox(height: 12),
-
-              Text(
-                nombre,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF2D2522),
-                ),
-              ),
-
-              const SizedBox(height: 4),
-
-              Text(
-                correo,
-                style: TextStyle(fontSize: 14, color: Color(0xFF8D827D)),
-              ),
-
-              const SizedBox(height: 28),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF8D9B5), Color(0xFFF5E5B8)],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.stars,
-                        color: Color(0xFF8B4A58),
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Puntos Acumulados',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF2D2522),
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            '450 pts',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2D2522),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right, color: Color(0xFF2D2522)),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              _buildMenuCard(
-                icon: Icons.shopping_bag_outlined,
-                iconBgColor: const Color(0xFFFCE4EC),
-                iconColor: const Color(0xFFC2185B),
-                title: 'Mis órdenes',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const MisOrdenesScreen(),
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 12),
-
-              _buildMenuCard(
-                icon: Icons.info_outline,
-                iconBgColor: const Color(0xFFFCE4EC),
-                iconColor: const Color(0xFFC2185B),
-                title: 'Info',
-                onTap: () {},
-              ),
-
-              const SizedBox(height: 12),
-
-              _buildMenuCard(
-                icon: Icons.settings_outlined,
-                iconBgColor: const Color(0xFFFFF9C4),
-                iconColor: const Color(0xFFF57F17),
-                title: 'Ajustes',
-                onTap: () {},
-              ),
-
-              const SizedBox(height: 12),
-
-              _buildMenuCard(
-                icon: Icons.support_agent_outlined,
-                iconBgColor: const Color(0xFFFCE4EC),
-                iconColor: const Color(0xFFC2185B),
-                title: 'Ayuda y soporte',
-                onTap: () {},
-              ),
-
-              const SizedBox(height: 28),
-
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: () {
-                    ApiService.instance.cerrarSesion();
-                    if (onCerrarSesion != null) {
-                      onCerrarSesion!();
-                      return;
-                    }
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const LoginScreen(),
-                      ),
-                      (route) => false,
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFEE8A3),
-                    foregroundColor: const Color(0xFF2D2522),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.logout, color: Color(0xFF2D2522)),
-                      SizedBox(width: 8),
-                      Text(
-                        'Cerrar sesión',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _nombre = TextEditingController(text: '${widget.cuenta['nombre'] ?? ''}');
+    _correo = TextEditingController(text: '${widget.cuenta['correo'] ?? ''}');
+    _telefono = TextEditingController(text: '${widget.cuenta['telefono'] ?? ''}');
   }
 
-  Widget _buildMenuCard({
-    required IconData icon,
-    required Color iconBgColor,
-    required Color iconColor,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: iconColor, size: 20),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF2D2522),
-                    ),
-                  ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_ios,
-                  size: 16,
-                  color: Color(0xFF8D827D),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  @override
+  void dispose() {
+    for (final c in [_nombre, _correo, _telefono, _actual, _nueva, _confirmar]) { c.dispose(); }
+    super.dispose();
   }
+
+  Future<void> _guardar() async {
+    if (_guardando || !_form.currentState!.validate()) return;
+    setState(() { _guardando = true; _error = null; });
+    try {
+      final cuenta = await ApiService.instance.actualizarPerfil(nombre: _nombre.text,
+        correo: _correo.text, telefono: _telefono.text, passwordActual: _actual.text,
+        passwordNueva: _nueva.text.isEmpty ? null : _nueva.text);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Perfil actualizado.')));
+      setState(() => _guardando = false);
+      Navigator.pop(context, cuenta);
+    } catch (e) {
+      if (mounted) setState(() { _error = e.toString().replaceFirst('Exception: ', ''); _guardando = false; });
+    }
+  }
+
+  Widget _campo(String etiqueta, TextEditingController controller, {bool secreto = false,
+    String? Function(String?)? validar, int? max, TextInputType? teclado}) => Padding(
+      padding: const EdgeInsets.only(bottom: 16), child: TextFormField(controller: controller,
+        enabled: !_guardando, obscureText: secreto, maxLength: max, keyboardType: teclado,
+        validator: validar, decoration: InputDecoration(labelText: etiqueta, border: const OutlineInputBorder())));
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_guardando,
+    child: Scaffold(backgroundColor: AppColors.fondo, appBar: AppBar(title: const Text('Editar perfil')),
+      body: Form(key: _form, child: ListView(padding: const EdgeInsets.all(20), children: [
+        _campo('Nombre', _nombre, max: 100, validar: (v) => v == null || v.trim().isEmpty ? 'Introduce tu nombre' : null),
+        _campo('Correo', _correo, max: 150, teclado: TextInputType.emailAddress,
+          validar: (v) => !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v?.trim() ?? '') ? 'Correo no válido' : null),
+        _campo('Teléfono (opcional)', _telefono, max: 20, teclado: TextInputType.phone),
+        const Divider(),
+        _campo('Contraseña actual', _actual, secreto: true, validar: (v) => v == null || v.isEmpty ? 'Introduce tu contraseña actual' : null),
+        _campo('Nueva contraseña (opcional)', _nueva, secreto: true,
+          validar: (v) => (v ?? '').isNotEmpty && v!.length < 8 ? 'Mínimo 8 caracteres' : null),
+        _campo('Confirmar nueva contraseña', _confirmar, secreto: true,
+          validar: (v) => v != _nueva.text ? 'Las contraseñas no coinciden' : null),
+        if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!, style: const TextStyle(color: Colors.red))),
+        FilledButton(onPressed: _guardando ? null : _guardar,
+          child: Text(_guardando ? 'Guardando...' : 'Guardar cambios')),
+      ]))),
+  );
 }

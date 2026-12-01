@@ -63,6 +63,10 @@ class ApiService {
           response = await http
               .post(uri, headers: _headers, body: encodedBody)
               .timeout(const Duration(seconds: 20));
+        case 'PATCH':
+          response = await http
+              .patch(uri, headers: _headers, body: encodedBody)
+              .timeout(const Duration(seconds: 20));
         default:
           response = await http
               .get(uri, headers: _headers)
@@ -207,19 +211,43 @@ class ApiService {
         .toList();
   }
 
-  Future<void> actualizarTiempoLlegada({
+  Future<void> cancelarSolicitud({
     required int idSolicitud,
-    required int minutosLlegada,
+    required String motivo,
   }) async {
-    await _request(
-      'POST',
-      '/solicitudes/$idSolicitud/tiempo-llegada',
-      body: {'minutos_llegada': minutosLlegada},
-    );
+    await _request('PATCH', '/solicitudes/$idSolicitud/solicitar-cancelacion',
+        body: {'motivo_cancelacion': motivo.trim()});
   }
 
-  Future<void> cancelarSolicitud({required int idSolicitud}) async {
-    await _request('POST', '/solicitudes/$idSolicitud/cancelar');
+  Future<Map<String, dynamic>> obtenerPerfil() async {
+    final data = await _request('GET', '/auth/perfil');
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Perfil no válido.');
+    }
+    usuario = data;
+    return data;
+  }
+
+  Future<Map<String, dynamic>> actualizarPerfil({
+    required String nombre,
+    required String correo,
+    required String telefono,
+    required String passwordActual,
+    String? passwordNueva,
+  }) async {
+    final data = await _request('PATCH', '/auth/perfil', body: {
+      'nombre': nombre.trim(),
+      'correo': correo.trim().toLowerCase(),
+      'telefono': telefono.trim(),
+      'passwordActual': passwordActual,
+      if (passwordNueva != null && passwordNueva.isNotEmpty)
+        'passwordNueva': passwordNueva,
+    });
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Perfil no válido.');
+    }
+    usuario = data;
+    return data;
   }
 
   void cerrarSesion() {

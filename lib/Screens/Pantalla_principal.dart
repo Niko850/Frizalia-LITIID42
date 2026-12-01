@@ -33,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late ProductoService productoService;
 
   int pagina = 0;
+  late String _correo;
 
   String categoria = 'Todos';
   String busqueda = '';
@@ -47,8 +48,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _correo = widget.correo;
 
-    seleccionados.addAll(CarritoCache.instance.obtenerCantidades(widget.correo));
+    seleccionados.addAll(CarritoCache.instance.obtenerCantidades(_correo));
 
     productoService = ProductoService(
       productos: productos,
@@ -60,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _persistirPedidoEnCurso() {
     CarritoCache.instance.guardarEstado(
-      correo: widget.correo,
+      correo: _correo,
       cantidades: seleccionados,
     );
   }
@@ -215,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   minutosLlegada: minutosLlegada,
                 );
                 productoService.vaciarLista();
-                CarritoCache.instance.limpiarEstado(widget.correo);
+                CarritoCache.instance.limpiarEstado(_correo);
                 if (mounted) {
                   setState(() {});
                   cargarMasPedidos();
@@ -320,8 +322,14 @@ class _HomeScreenState extends State<HomeScreen> {
               nombre:
                   ApiService.instance.usuario?['nombre'] as String? ??
                   'Cliente',
-              correo: widget.correo,
+              correo: _correo,
               onCerrarSesion: cerrarSesion,
+              onActualizado: (cuenta) {
+                final nuevoCorreo = cuenta['correo']?.toString() ?? _correo;
+                CarritoCache.instance.limpiarEstado(_correo);
+                setState(() => _correo = nuevoCorreo);
+                _persistirPedidoEnCurso();
+              },
             ),
           ],
         ),
