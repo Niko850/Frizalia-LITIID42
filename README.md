@@ -1,63 +1,54 @@
-# Frizalia Mobile
+# Guía para la Replicación y Ejecución del Proyecto Frizalia
 
-Aplicación móvil para los clientes de Frizalia,
-desarrollada con Flutter y Dart.
+## Repositorio del Proyecto
 
-## Tecnologías
+El código fuente del proyecto se encuentra disponible en el siguiente repositorio:
 
-- Flutter
-- Dart
-- API REST
-- Node.js
-- Express
-- MySQL
-- JWT
+https://github.com/Niko850/Frizalia-LITIID42.git
 
-## Funcionalidades
+## Requisitos Previos
 
-- Inicio de sesión y registro de clientes.
-- Consulta y búsqueda de productos.
-- Carrito de productos.
-- Solicitudes de recogida.
-- Historial y cancelación de pedidos.
-- Favoritos.
-- Edición de perfil.
-- Persistencia segura de sesión.
+Para la correcta ejecución del proyecto, es necesario contar con las siguientes herramientas instaladas y configuradas:
 
-## Backend
+- Flutter SDK.
+- Android Studio.
+- Android SDK.
+- Git.
 
-La aplicación utiliza el backend oficial de Frizalia.
+## Procedimiento de Instalación
 
-Repositorio:
-https://github.com/Rlb345lo/Frizalia
+1. Abrir visual studio code.
 
-El backend debe estar ejecutándose en el puerto 3000
-y conectado a la base de datos frizalia_db.
+2. En la terminal, clonar el repositorio del proyecto mediante la siguiente instrucción:
 
-## Instalación
+"git clone https://github.com/Niko850/Frizalia-LITIID42.git"
 
-flutter pub get
+3. Acceder al directorio del proyecto:
 
-## Ejecutar en Android
+"cd Frizalia-LITIID42"
 
-flutter run
+4. Instalar las dependencias requeridas por la aplicación ejecutando el siguiente comando:
 
-La dirección predeterminada para el emulador es:
+"flutter pub get"
 
-http://10.0.2.2:3000/api
+## Ejecución mediante un Emulador de Android
 
-Para utilizar un dispositivo físico, configurar la IP
-local de la computadora donde se ejecuta el backend:
+1. Iniciar Android Studio.
 
-flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000/api
+2. Acceder al **Device Manager** y ejecutar un dispositivo virtual Android (AVD).
 
-La dirección IP anterior es un ejemplo.
+3. Verificar que el emulador se encuentre en funcionamiento y sea reconocido por Flutter.
 
-## Verificar código
+4. Desde la terminal ubicada en la carpeta del proyecto, ejecutar el siguiente comando:
 
-flutter analyze
+"flutter run"
 
-## Base de datos
+5. Esperar a que el proceso de compilación finalice. Una vez concluido, la aplicación se instalará y ejecutará automáticamente en el emulador seleccionado.
 
-La aplicación no se conecta directamente a MySQL.
-Todas las operaciones se realizan mediante la API REST.
+## Ejecutar la aplicación mediante:
+
+"flutter run"
+
+## Resultado Esperado
+
+Si todas las etapas anteriores se realizan correctamente, la aplicación Frizalia se desplegará en el dispositivo seleccionado, permitiendo al evaluador verificar el funcionamiento integral del sistema y sus funcionalidades implementadas.
