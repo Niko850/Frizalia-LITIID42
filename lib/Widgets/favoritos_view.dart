@@ -1,199 +1,174 @@
 import 'package:flutter/material.dart';
+import 'package:frizalia/Models/favorito.dart';
 import 'package:frizalia/Models/producto.dart';
 import 'package:frizalia/Utils/app_colors.dart';
 
 class FavoritosView extends StatelessWidget {
   const FavoritosView({
     super.key,
-    required this.catalogo,
-    required this.frecuenciaPedidos,
+    required this.favoritos,
     required this.isLoading,
     required this.onAgregar,
     required this.onExplorar,
-    this.favoritosManuales = const {},
-    this.onToggleFavorito,
+    required this.onToggleFavorito,
+    required this.onRetry,
+    this.error,
   });
 
-  final List<Producto> catalogo;
-  final Map<String, int> frecuenciaPedidos;
+  final List<Favorito> favoritos;
   final bool isLoading;
-  final void Function(Producto producto) onAgregar;
+  final String? error;
+  final void Function(Producto) onAgregar;
   final VoidCallback onExplorar;
-
-  // Opcionales para mantener compatibilidad si HomeScreen los sigue pasando
-  final Set<String> favoritosManuales;
-  final void Function(String nombreProducto)? onToggleFavorito;
-
-  Producto? _buscarProductoEnCatalogo(String nombre) {
-    final limpio = nombre.trim().toLowerCase();
-    if (limpio.isEmpty) return null;
-
-    for (final p in catalogo) {
-      if (p.nombre.trim().toLowerCase() == limpio) {
-        return p;
-      }
-    }
-
-    return null;
-  }
+  final void Function(int) onToggleFavorito;
+  final Future<void> Function() onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final masPedidos = frecuenciaPedidos.entries
-        .where((entry) => (entry.value >= 2 || favoritosManuales.contains(entry.key)) && _buscarProductoEnCatalogo(entry.key) != null)
-        .toList();
-
-    masPedidos.sort((a, b) {
-      final cmp = b.value.compareTo(a.value);
-      if (cmp != 0) return cmp;
-      return a.key.compareTo(b.key);
-    });
-
-    if (isLoading && masPedidos.isEmpty) {
+    if (isLoading && favoritos.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-
-    if (masPedidos.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.local_fire_department_outlined,
-                size: 58,
-                color: AppColors.rosaFuerte,
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Aún no tienes productos con 2 o más pedidos',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.texto,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Cuando repitas un producto al menos 2 veces, aparecerá aquí.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.gris),
-              ),
-              const SizedBox(height: 18),
-              ElevatedButton(
+    return RefreshIndicator(
+      onRefresh: onRetry,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        children: [
+          const Text(
+            'Mis favoritos',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: AppColors.texto,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Encuentra tus productos preferidos.',
+            style: TextStyle(color: AppColors.gris),
+          ),
+          const SizedBox(height: 16),
+          if (isLoading) const LinearProgressIndicator(),
+          if (error != null) ...[
+            Text(error!, style: const TextStyle(color: AppColors.texto)),
+            TextButton(
+              onPressed: isLoading ? null : onRetry,
+              child: const Text('Reintentar'),
+            ),
+          ],
+          if (favoritos.isEmpty && error == null) ...[
+            const SizedBox(height: 48),
+            const Icon(
+              Icons.favorite_border,
+              size: 58,
+              color: AppColors.rosaFuerte,
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Aún no tienes favoritos',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Agrega tus productos preferidos o realiza tres pedidos del mismo producto.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: ElevatedButton(
                 onPressed: onExplorar,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.rosaFuerte,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
                 child: const Text('Explorar productos'),
               ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
-      children: [
-        const Text(
-          'Favoritos',
-          style: TextStyle(
-            color: AppColors.texto,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Productos pedidos 2 o más veces',
-          style: TextStyle(color: AppColors.gris, fontSize: 13.5),
-        ),
-        const SizedBox(height: 16),
-        ...masPedidos.map((entry) {
-          final nombre = entry.key;
-          final vecesPedido = entry.value;
-          final productoMatch = _buscarProductoEnCatalogo(nombre);
-          final productoParaCarrito = productoMatch!;
-
-          return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.borde),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.rosaSuave,
+          ],
+          for (final favorito in favoritos) _tarjeta(favorito),
+        ],
+      ),
+    );
+  }
+
+  Widget _tarjeta(Favorito favorito) {
+    final producto = favorito.producto;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borde),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.rosaSuave,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: producto.imagenUrl == null
+                ? Text(producto.imagen, style: const TextStyle(fontSize: 25))
+                : ClipRRect(
                     borderRadius: BorderRadius.circular(13),
+                    child: Image.network(
+                      producto.imagenUrl!,
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Text(producto.imagen),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.icecream_outlined,
-                    color: AppColors.rosaFuerte,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        nombre,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.texto,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Pedido $vecesPedido veces',
-                        style: const TextStyle(
-                          color: AppColors.gris,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                      ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '\$${productoParaCarrito.precio.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            color: AppColors.texto,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ],
-                    ],
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  producto.nombre,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.texto,
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Agregar al carrito',
-                  onPressed: () => onAgregar(productoParaCarrito),
-                  icon: const Icon(
-                    Icons.add_shopping_cart_rounded,
-                    color: AppColors.rosaFuerte,
+                Text(
+                  favorito.frecuenciaPedidos > 0
+                      ? 'Pedido ${favorito.frecuenciaPedidos} veces'
+                      : 'Agregado manualmente',
+                  style: const TextStyle(color: AppColors.gris, fontSize: 12),
+                ),
+                if (!favorito.puedeAgregarAlCarrito)
+                  Text(
+                    favorito.disponible ? 'Sin existencias' : 'No disponible',
+                    style: const TextStyle(color: AppColors.gris, fontSize: 12),
                   ),
+                Text(
+                  '\$${producto.precio.toStringAsFixed(2)}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
             ),
-          );
-        }),
-      ],
+          ),
+          IconButton(
+            tooltip: 'Quitar de favoritos',
+            onPressed: isLoading || error != null
+                ? null
+                : () => onToggleFavorito(producto.id),
+            icon: const Icon(Icons.favorite),
+            color: AppColors.rosaFuerte,
+          ),
+          IconButton(
+            tooltip: 'Agregar al carrito',
+            onPressed: favorito.puedeAgregarAlCarrito
+                ? () => onAgregar(producto)
+                : null,
+            icon: const Icon(Icons.add_shopping_cart_rounded),
+            color: AppColors.rosaFuerte,
+          ),
+        ],
+      ),
     );
   }
 }

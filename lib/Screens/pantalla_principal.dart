@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:frizalia/Screens/lista_screen.dart';
@@ -5,6 +7,8 @@ import 'package:frizalia/Screens/login_screen.dart';
 import 'package:frizalia/Screens/perfil_screen.dart';
 
 import 'package:frizalia/Models/producto.dart';
+import 'package:frizalia/Models/favorito.dart';
+import 'package:frizalia/Services/favoritos_service.dart';
 import 'package:frizalia/Services/api_service.dart';
 import 'package:frizalia/Services/carrito_cache.dart';
 import 'package:frizalia/Services/producto_service.dart';
@@ -42,9 +46,24 @@ class _HomeScreenState extends State<HomeScreen> {
   bool cargandoCatalogo = true;
   String? errorCatalogo;
 
-  final Map<String, int> frecuenciaPedidos = {};
-  final Set<String> favoritosManuales = {};
-  bool cargandoFavoritos = false;
+  final _favoritosService = FavoritosService();
+  final _favoritos = ValueNotifier<List<Favorito>>([]);
+  final _ocupado = ValueNotifier<bool>(false);
+  final _errorFavoritos = ValueNotifier<String?>(null);
+  bool _favoritosListos = false;
+  OverlayEntry? _notificacion;
+  Timer? _temporizadorNotificacion;
+  Timer? _temporizadorSalida;
+  ValueNotifier<bool>? _visibilidadNotificacion;
+
+  @override
+  void dispose() {
+    _retirarNotificacion();
+    _favoritos.dispose();
+    _ocupado.dispose();
+    _errorFavoritos.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -58,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
       seleccionados: seleccionados,
     );
     cargarCatalogo();
+    cargarFavoritos();
   }
 
   void _persistirPedidoEnCurso() {
@@ -98,47 +118,52 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> cargarMasPedidos() async {
-    if (mounted) setState(() => cargandoFavoritos = true);
+  Future<void> cargarFavoritos() async {
+    if (!mounted || _ocupado.value) return;
+    _ocupado.value = true;
+    setState(() {});
     try {
-      final solicitudes = await ApiService.instance.obtenerMisSolicitudes();
-      final conteo = <String, int>{};
-
-      for (final solicitud in solicitudes) {
-        final rawProductos = solicitud['productos'];
-        if (rawProductos is List) {
-          for (final rawItem in rawProductos) {
-            if (rawItem is! Map) continue;
-            final nombre = '${rawItem['nombre_producto'] ?? ''}'.trim();
-            if (nombre.isEmpty) continue;
-            final cantidad = int.tryParse('${rawItem['cantidad'] ?? 1}') ?? 1;
-            conteo[nombre] =
-                (conteo[nombre] ?? 0) + (cantidad > 0 ? cantidad : 1);
-          }
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          frecuenciaPedidos
-            ..clear()
-            ..addAll(conteo);
-        });
-      }
-    } catch (_) {
+      final lista = await _favoritosService.obtenerFavoritos();
+      if (!mounted) return;
+      _favoritos.value = lista;
+      _favoritosListos = true;
+      _errorFavoritos.value = null;
+    } catch (error) {
+      if (!mounted) return;
+      _favoritosListos = false;
+      _errorFavoritos.value = error.toString().replaceFirst('Exception: ', '');
     } finally {
-      if (mounted) setState(() => cargandoFavoritos = false);
+      if (mounted) {
+        _ocupado.value = false;
+        setState(() {});
+      }
     }
   }
 
-  void toggleFavoritoManual(String nombreProducto) {
-    setState(() {
-      if (favoritosManuales.contains(nombreProducto)) {
-        favoritosManuales.remove(nombreProducto);
-      } else {
-        favoritosManuales.add(nombreProducto);
+  Future<void> alternarFavorito(int idProducto) async {
+    if (!mounted || _ocupado.value || !_favoritosListos) return;
+    _ocupado.value = true;
+    setState(() {});
+    try {
+      await _favoritosService.alternarFavorito(
+        idProducto: idProducto,
+        esFavorito: _favoritos.value.any((f) => f.idProducto == idProducto),
+      );
+      final lista = await _favoritosService.obtenerFavoritos();
+      if (!mounted) return;
+      _favoritos.value = lista;
+      _errorFavoritos.value = null;
+    } catch (error) {
+      if (!mounted) return;
+      _favoritosListos = false;
+      _errorFavoritos.value = error.toString().replaceFirst('Exception: ', '');
+      mostrarMensaje(_errorFavoritos.value!, esError: true);
+    } finally {
+      if (mounted) {
+        _ocupado.value = false;
+        setState(() {});
       }
-    });
+    }
   }
 
   List<Producto> get disponibles => productoService.disponibles();
@@ -154,6 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       pagina = nuevaPagina;
     });
+    if (nuevaPagina < 2) cargarFavoritos();
     if (nuevaPagina == 2) {
       cargarCatalogo();
     }
@@ -162,14 +188,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void agregarProducto(Producto producto) {
     final indice = productos.indexWhere((p) => p.id == producto.id);
     if (indice < 0) {
-      mostrarMensaje('El producto ya no está disponible');
+      mostrarMensaje('El producto ya no está disponible', esError: true);
       return;
     }
     producto = productos[indice];
 
     final agregado = productoService.agregarProducto(producto);
     if (!agregado) {
-      mostrarMensaje('No hay más unidades disponibles');
+      mostrarMensaje('No hay más unidades disponibles', esError: true);
       return;
     }
 
@@ -179,7 +205,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _carrito() {
-    if (cargandoCatalogo) return const Center(child: CircularProgressIndicator());
+    if (cargandoCatalogo) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (errorCatalogo != null) {
       return Center(child: TextButton.icon(onPressed: cargarCatalogo,
         icon: const Icon(Icons.refresh), label: const Text('Reintentar catálogo')));
@@ -203,25 +231,101 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _abrirFavoritos() async {
-    await cargarMasPedidos();
+    cargarFavoritos();
     if (!mounted) return;
     await Navigator.push<void>(context, MaterialPageRoute(builder: (ctx) => Scaffold(
       backgroundColor: AppColors.fondo,
       appBar: AppBar(title: const Text('Favoritos')),
-      body: FavoritosView(catalogo: productos, frecuenciaPedidos: frecuenciaPedidos,
-        favoritosManuales: favoritosManuales, isLoading: cargandoFavoritos,
-        onToggleFavorito: toggleFavoritoManual, onAgregar: agregarProducto,
-        onExplorar: () { Navigator.pop(ctx); cambiarPagina(1); }),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([_favoritos, _ocupado, _errorFavoritos]),
+        builder: (_, _) => FavoritosView(
+          favoritos: _favoritos.value,
+          isLoading: _ocupado.value,
+          error: _errorFavoritos.value,
+          onRetry: cargarFavoritos,
+          onToggleFavorito: alternarFavorito,
+          onAgregar: agregarProducto,
+          onExplorar: () { Navigator.pop(ctx); cambiarPagina(1); },
+        ),
+      ),
     )));
   }
 
-  void mostrarMensaje(String mensaje) {
-    ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(mensaje)));
+  void _retirarNotificacion() {
+    _temporizadorNotificacion?.cancel();
+    _temporizadorSalida?.cancel();
+    final entrada = _notificacion;
+    final visibilidad = _visibilidadNotificacion;
+    _notificacion = null;
+    _visibilidadNotificacion = null;
+    if (entrada != null) {
+      entrada.remove();
+      entrada.dispose();
+    }
+    if (visibilidad != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => visibilidad.dispose());
+    }
+  }
+
+  void mostrarMensaje(String mensaje, {bool esError = false}) {
+    if (!mounted) return;
+    _retirarNotificacion();
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final visible = ValueNotifier<bool>(false);
+    _visibilidadNotificacion = visible;
+    final entrada = OverlayEntry(
+      builder: (context) => Positioned(
+        top: MediaQuery.paddingOf(context).top + 12,
+        left: 16,
+        right: 16,
+        child: IgnorePointer(
+          child: ValueListenableBuilder<bool>(
+            valueListenable: visible,
+            builder: (context, mostrar, child) => AnimatedSlide(
+              offset: mostrar ? Offset.zero : const Offset(0, -0.3),
+              duration: const Duration(milliseconds: 180),
+              child: AnimatedOpacity(
+                opacity: mostrar ? 1 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: child,
+              ),
+            ),
+            child: Material(
+              color: esError ? AppColors.rosaSuave : AppColors.amarillo,
+              elevation: 4,
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(esError ? Icons.error_outline : Icons.check_circle_outline,
+                        color: esError ? AppColors.rosaFuerte : AppColors.texto),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(mensaje, style: const TextStyle(
+                      color: AppColors.texto, fontWeight: FontWeight.w600,
+                    ))),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    _notificacion = entrada;
+    overlay.insert(entrada);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_notificacion == entrada) visible.value = true;
+    });
+    _temporizadorNotificacion = Timer(const Duration(milliseconds: 1500), () {
+      if (_notificacion != entrada) return;
+      visible.value = false;
+      _temporizadorSalida = Timer(const Duration(milliseconds: 180), _retirarNotificacion);
+    });
   }
 
   Future<void> cerrarSesion() async {
+    _retirarNotificacion();
     _persistirPedidoEnCurso();
     await ApiService.instance.cerrarSesion();
     if (!mounted) return;
@@ -248,6 +352,9 @@ class _HomeScreenState extends State<HomeScreen> {
               listadoProductos: ProductosGrid(
                 productos: disponibles,
                 onAgregar: agregarProducto,
+                idsFavoritos: _favoritos.value.map((f) => f.idProducto).toSet(),
+                onToggleFavorito: _ocupado.value ? null :
+                    (_favoritosListos ? alternarFavorito : (_) => cargarFavoritos()),
                 isLoading: cargandoCatalogo,
                 error: errorCatalogo,
                 onRetry: cargarCatalogo,
@@ -260,6 +367,9 @@ class _HomeScreenState extends State<HomeScreen> {
               productosGrid: ProductosGrid(
                 productos: filtrados,
                 onAgregar: agregarProducto,
+                idsFavoritos: _favoritos.value.map((f) => f.idProducto).toSet(),
+                onToggleFavorito: _ocupado.value ? null :
+                    (_favoritosListos ? alternarFavorito : (_) => cargarFavoritos()),
                 isLoading: cargandoCatalogo,
                 error: errorCatalogo,
                 onRetry: cargarCatalogo,

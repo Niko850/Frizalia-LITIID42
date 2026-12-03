@@ -6,6 +6,8 @@ import 'package:frizalia/Widgets/estado_vacio.dart';
 class ProductosGrid extends StatefulWidget {
   final List<Producto> productos;
   final Function(Producto) onAgregar;
+  final Set<int> idsFavoritos;
+  final void Function(int)? onToggleFavorito;
   final bool isLoading;
   final String? error;
   final VoidCallback? onRetry;
@@ -14,6 +16,8 @@ class ProductosGrid extends StatefulWidget {
     super.key,
     required this.productos,
     required this.onAgregar,
+    this.idsFavoritos = const {},
+    this.onToggleFavorito,
     this.isLoading = false,
     this.error,
     this.onRetry,
@@ -42,10 +46,7 @@ class _ProductosGridState extends State<ProductosGrid> {
   }
 
   Widget _iconoProducto(Producto producto) {
-    return Text(
-      producto.imagen,
-      style: const TextStyle(fontSize: 58),
-    );
+    return Text(producto.imagen, style: const TextStyle(fontSize: 58));
   }
 
   @override
@@ -123,7 +124,34 @@ class _ProductosGridState extends State<ProductosGrid> {
                       : AppColors.amarilloSuave,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: _contenidoImagenProducto(producto),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Center(child: _contenidoImagenProducto(producto)),
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: widget.idsFavoritos.contains(producto.id)
+                              ? 'Quitar de favoritos'
+                              : 'Agregar a favoritos',
+                          onPressed: widget.onToggleFavorito == null
+                              ? null
+                              : () => widget.onToggleFavorito!(producto.id),
+                          icon: Icon(
+                            widget.idsFavoritos.contains(producto.id)
+                                ? Icons.favorite
+                                : Icons.favorite_border,
+                          ),
+                          color: AppColors.rosaFuerte,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
 
               const SizedBox(height: 10),
